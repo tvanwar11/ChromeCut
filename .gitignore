@@ -1,0 +1,15 @@
+# This repository shares a folder with ~13 GB of raw microscopy data, session
+# scratch scripts and transcripts. The list is therefore an ALLOWLIST: every
+# path is excluded unless it is named below.
+*
+
+!.gitignore
+!README.md
+!LICENSE
+!CITATION.cff
+!requirements.txt
+
+!cell_annotator.py
+!chromecut_counter.py
+!_scoretest.py
+!run_chromecut.bat

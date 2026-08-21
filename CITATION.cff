@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+title: ChromeCut
+message: If you use this software, please cite it as below.
+type: software
+authors:
+  - family-names: van Warmerdam
+    given-names: Travis C.
+    affiliation: The Pennsylvania State University
+abstract: >-
+  Interactive per-cell fluorescence quantification for paired widefield
+  fluorescence and transmitted-light images. Measures background-subtracted,
+  exposure-normalised integrated intensity per cell, keeping the automatic
+  illumination-surface background and an operator-drawn background side by side
+  rather than substituting one for the other.
+license: MIT

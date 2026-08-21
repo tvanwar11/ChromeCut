@@ -1,0 +1,12 @@
+numpy
+scipy
+scikit-image
+tifffile
+matplotlib
+Pillow
+PyQt5
+
+# Optional. Enables the automatic cell proposals and the background exclusion
+# mask. ChromeCut runs without them; delineation then has to be done by hand.
+# cellpose
+# torch
