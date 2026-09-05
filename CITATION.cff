@@ -16,8 +16,13 @@ license: MIT
 version: 1.0.0
 date-released: "2026-09-05"
 repository-code: "https://github.com/tvanwar11/ChromeCut"
-# DOI: add once Zenodo has archived the v1.0.0 release, as
-#   identifiers:
-#     - type: doi
-#       value: 10.5281/zenodo.XXXXXXX
-# Until then the citation resolves only to a mutable GitHub URL.
+doi: 10.5281/zenodo.22348596
+identifiers:
+  # Cite the concept DOI. It resolves to the newest archived version, so a
+  # citation written today still reaches the software after the next release.
+  - type: doi
+    value: 10.5281/zenodo.22348596
+    description: Concept DOI - always resolves to the latest version
+  - type: doi
+    value: 10.5281/zenodo.22348597
+    description: Version DOI - the v1.0.0 snapshot specifically
