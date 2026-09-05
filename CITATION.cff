@@ -13,3 +13,11 @@ abstract: >-
   illumination-surface background and an operator-drawn background side by side
   rather than substituting one for the other.
 license: MIT
+version: 1.0.0
+date-released: "2026-09-05"
+repository-code: "https://github.com/tvanwar11/ChromeCut"
+# DOI: add once Zenodo has archived the v1.0.0 release, as
+#   identifiers:
+#     - type: doi
+#       value: 10.5281/zenodo.XXXXXXX
+# Until then the citation resolves only to a mutable GitHub URL.
