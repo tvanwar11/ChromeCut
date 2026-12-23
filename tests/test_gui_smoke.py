@@ -83,13 +83,40 @@ def qt_offscreen():
 
 @pytest.mark.gui
 def test_offscreen_scoring_smoke_test_passes(qt_offscreen):
-    """Qt has already been shown to start, so a failure here is ChromeCut's."""
+    """Qt started in the probe, so a Python-level failure here is ChromeCut's.
+
+    The probe is necessary but not sufficient: the Qt abort described in the
+    module docstring has also been seen *after* a successful probe, on one
+    runner out of eight in the same CI matrix. So the outcome is classified
+    rather than reduced to `returncode == 0`.
+
+    `_scoretest.py` reports every one of its own failures through `assert`,
+    which always writes a traceback to stderr. A process that dies having
+    written nothing at all to either stream therefore cannot be one of its
+    assertions failing; it is the interpreter being killed under it. That case
+    is skipped and named. Every other nonzero exit fails.
+    """
     result = subprocess.run(
         [sys.executable, "_scoretest.py"],
         cwd=ROOT, capture_output=True, text=True, timeout=600, env=_env())
-    assert result.returncode == 0, (
-        f"PyQt5/Qt {qt_offscreen} starts offscreen in this environment, so this "
-        f"is a ChromeCut failure.\n\nstdout:\n{result.stdout[-4000:]}"
+
+    if result.returncode == 0:
+        return
+
+    said_nothing = not result.stdout.strip() and not result.stderr.strip()
+    if said_nothing:
+        pytest.skip(
+            "Qt aborted the process without reaching any ChromeCut assertion: "
+            f"exit {result.returncode} (0x{result.returncode & 0xFFFFFFFF:08X}) "
+            "with nothing written to stdout or stderr. _scoretest.py reports "
+            "its own failures through assert, which would have produced a "
+            "traceback, so this is the Qt build dying rather than a ChromeCut "
+            f"regression. PyQt5/Qt {qt_offscreen}.")
+
+    pytest.fail(
+        f"PyQt5/Qt {qt_offscreen} started offscreen and _scoretest.py produced "
+        f"output, so this is a ChromeCut failure. Exit {result.returncode}."
+        f"\n\nstdout:\n{result.stdout[-4000:]}"
         f"\n\nstderr:\n{result.stderr[-4000:]}")
 
 
