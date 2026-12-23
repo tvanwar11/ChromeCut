@@ -19,6 +19,12 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.9", "3.10", "3.11", "3.12"]
+        exclude:
+          # The current ubuntu-latest image no longer provides Python 3.9, so
+          # setup-python fails before any ChromeCut code runs. Windows still
+          # covers 3.9, which is the floor declared in pyproject.toml.
+          - os: ubuntu-latest
+            python-version: "3.9"
 
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +62,9 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONIOENCODING: utf-8
-        run: python -m pytest -v --durations=10
+        # -rs prints skip reasons, so a skipped GUI test says why in the log
+        # rather than disappearing into the summary line.
+        run: python -m pytest -v -rs --durations=10
 
   no-optional-dependencies:
     # The README promises ChromeCut runs without cellpose and torch. This job
@@ -85,4 +93,4 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONIOENCODING: utf-8
-        run: python -m pytest -q
+        run: python -m pytest -q -rs

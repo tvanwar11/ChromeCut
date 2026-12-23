@@ -41,6 +41,27 @@ be pooled on a changed column.
 - A stale comment in the schema block stated the project was not under version
   control.
 
+### Known risks in newer dependencies
+
+- **scikit-image 0.26.0 deprecates `remove_small_objects(min_size=...)` in favor
+  of `max_size`, and the new threshold removes objects smaller than *or equal
+  to* its value.** `chromecut_counter` passes `min_area` positionally, so it
+  still runs, but on the day that deprecation becomes a removal the counter
+  changes behaviour at exactly the boundary: an object of area 150 px is kept
+  today and would be dropped under the new semantics. Anything at the frozen
+  150 px debris floor is therefore version-sensitive. Pin scikit-image or
+  migrate deliberately; do not let this change arrive by itself in a
+  dependency bump, because it moves a reported count.
+- scikit-image 0.26.0 also drops Python 3.10, and 0.25.0 dropped 3.9. The
+  declared floor of 3.9 therefore means older scikit-image on those
+  interpreters.
+- The GUI smoke test now probes whether Qt can start under the `offscreen`
+  platform before asserting anything, and skips with a reason if it cannot.
+  PyQt5 5.15.12 from PyPI aborts a bare `QApplication([])` with 0xC0000005 on
+  Windows, where 5.15.11 from conda-forge does not. That is a Qt build problem
+  rather than a ChromeCut one, and conflating the two would have made the test
+  suite report a crash ChromeCut cannot cause.
+
 ### Unchanged on purpose
 
 - No measurement changed. Every number ChromeCut reports for a given image and
