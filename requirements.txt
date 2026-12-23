@@ -3,6 +3,7 @@ scipy
 scikit-image
 tifffile
 matplotlib
+pandas
 Pillow
 PyQt5
 
@@ -10,3 +11,6 @@ PyQt5
 # mask. ChromeCut runs without them; delineation then has to be done by hand.
 # cellpose
 # torch
+
+# Test harness only, and not imported by the measurement core.
+# pytest

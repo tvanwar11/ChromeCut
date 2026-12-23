@@ -1,0 +1,84 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chromecut"
+version = "1.1.0.dev0"
+description = "Interactive per-cell fluorescence quantification for paired widefield images"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Travis C. van Warmerdam" },
+]
+keywords = [
+    "microscopy",
+    "fluorescence",
+    "image-analysis",
+    "cell-segmentation",
+    "quantification",
+    "receptor-mediated-uptake",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: X11 Applications :: Qt",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+dependencies = [
+    "numpy>=1.21",
+    "scipy>=1.7",
+    "scikit-image>=0.19",
+    "tifffile>=2021.7.2",
+    "matplotlib>=3.4",
+    "pandas>=1.3",
+    "Pillow>=8.0",
+    "PyQt5>=5.15",
+]
+
+[project.optional-dependencies]
+# Automatic cell proposals and the background exclusion mask. ChromeCut runs
+# without these; delineation then has to be done by hand.
+segmentation = [
+    "cellpose>=3.0",
+    "torch>=1.13",
+]
+# Test harness only. The measurement core imports nothing from here.
+dev = [
+    "pytest>=7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/tvanwar11/ChromeCut"
+Repository = "https://github.com/tvanwar11/ChromeCut"
+Issues = "https://github.com/tvanwar11/ChromeCut/issues"
+Archive = "https://doi.org/10.5281/zenodo.22348596"
+
+[project.scripts]
+chromecut = "cell_annotator:main"
+chromecut-count = "chromecut_counter:main"
+
+[tool.setuptools]
+# Two flat modules rather than a package directory. The measurement core and
+# the GUI live in one file by design (see README, "Files"), and splitting the
+# tree now would break every stored analysis path.
+py-modules = ["cell_annotator", "chromecut_counter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The full --selftest pass is slow enough to be worth isolating from the fast
+# unit tests: `pytest -m "not slow"` skips it.
+markers = [
+    "slow: exercises the whole legacy assertion suite or a large synthetic frame",
+    "gui: needs PyQt5 and an offscreen Qt platform plugin",
+]

@@ -29,14 +29,39 @@ from skimage.measure import regionprops, find_contours
 from skimage.feature import peak_local_max
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-OUT_DIR = os.path.join(SCRIPT_DIR, "results", "annotations")
+
+
+def _resolve_base_dir():
+    """Where ChromeCut writes results and looks for experiment folders.
+
+    Run from a clone this is the source folder, which is what every stored
+    analysis path already assumes, so the default behaviour is unchanged. Once
+    the package is `pip install`ed, SCRIPT_DIR is inside site-packages, which is
+    the wrong place to write a results tree and is often read-only. Order:
+
+      1. $CHROMECUT_HOME, if set.
+      2. SCRIPT_DIR, if it is writable (the run-from-a-clone case).
+      3. The current working directory.
+    """
+    env = os.environ.get("CHROMECUT_HOME")
+    if env:
+        return os.path.abspath(os.path.expanduser(env))
+    if os.access(SCRIPT_DIR, os.W_OK):
+        return SCRIPT_DIR
+    return os.path.abspath(os.getcwd())
+
+
+BASE_DIR = _resolve_base_dir()
+OUT_DIR = os.path.join(BASE_DIR, "results", "annotations")
 TOOL_VERSION = "1.0"
 SAT_LEVEL = 4095
 
 # Per-cell CSV schema identity. Bump SCHEMA_VERSION whenever the column set or a
 # column's meaning changes so downstream analyze_plates.py can gate on it. The
-# repo is not under git, so the "sha" is a content hash of this source file —
-# it still uniquely pins the acquisition code that produced a row.
+# "sha" is a content hash of this source file rather than the git commit, so a
+# row stays traceable to the exact source that wrote it even when the measurement
+# was made from a working tree with uncommitted edits. It still uniquely pins the
+# acquisition code that produced a row.
 # v4: `detectable` is now the OPERATOR's fluorescence-positive call, not
 # `median(cell) > display_black`. The two are not comparable, so v3 and earlier
 # rows must not be pooled with v4 rows on that column.
@@ -2179,7 +2204,7 @@ def sample_replicate(fitc_path, trans_path=None, out_dir=None, n_subfields=5,
     if date is None:
         date = datetime.date.today().isoformat()
     if out_dir is None:
-        out_dir = os.path.join(SCRIPT_DIR, "results", "replicate_samples", rid)
+        out_dir = os.path.join(BASE_DIR, "results", "replicate_samples", rid)
     os.makedirs(out_dir, exist_ok=True)
 
     fl_raw = load_raw(fitc_path)
@@ -2577,7 +2602,7 @@ def _selftest():
     import tempfile
 
     target = os.path.join(
-        SCRIPT_DIR, "2026-07-21_uptake-timecourse",
+        BASE_DIR, "2026-07-21_uptake-timecourse",
         "T=30min,s1b-eGFP_0016_fitc.tiff")
     if os.path.exists(target):
         raw = load_raw(target)
@@ -4687,7 +4712,7 @@ def _run_gui(initial_path):
         def open_tiff(self, path=None):
             if not path:
                 path, _ = QtWidgets.QFileDialog.getOpenFileName(
-                    self, "Open TIFF", SCRIPT_DIR, "TIFF (*.tif *.tiff)")
+                    self, "Open TIFF", BASE_DIR, "TIFF (*.tif *.tiff)")
             if not path:
                 return
             try:
@@ -4937,7 +4962,7 @@ def _run_gui(initial_path):
 
         def load_brightfield(self, path=None, auto=False):
             if not path:
-                start = os.path.dirname(self.source["path"]) if self.source else SCRIPT_DIR
+                start = os.path.dirname(self.source["path"]) if self.source else BASE_DIR
                 path, _ = QtWidgets.QFileDialog.getOpenFileName(
                     self, "Load brightfield TIFF", start, "TIFF (*.tif *.tiff)")
             if not path:
@@ -5556,7 +5581,7 @@ def _run_gui(initial_path):
             # masks + self-describing per-cell CSV all land here, apart from the
             # QC/annotation scratch under results/annotations.
             paired = (getattr(self, "_out_override", None)
-                      or os.path.join(SCRIPT_DIR, "results", "roi_dataset"))
+                      or os.path.join(BASE_DIR, "results", "roi_dataset"))
             os.makedirs(paired, exist_ok=True)
             stem = os.path.splitext(self.source["filename"])[0]
             base = f"{stem}_x{x0}_y{y0}_{w}px"
@@ -6256,12 +6281,12 @@ def _run_gui(initial_path):
                 a.setEnabled(False)
 
         def start_series(self):
-            # Auto-find experiment folders under SCRIPT_DIR (dirs that actually
+            # Auto-find experiment folders under BASE_DIR (dirs that actually
             # contain '<condition>_<index>' field subfolders), so the user picks
             # from a list instead of blindly browsing a directory tree.
             candidates = []
-            for name in sorted(os.listdir(SCRIPT_DIR)):
-                p = os.path.join(SCRIPT_DIR, name)
+            for name in sorted(os.listdir(BASE_DIR)):
+                p = os.path.join(BASE_DIR, name)
                 if os.path.isdir(p) and discover_conditions(p):
                     n = sum(len(v) for v in discover_conditions(p).values())
                     candidates.append((f"{name}   ({n} fields)", p))
@@ -6279,7 +6304,7 @@ def _run_gui(initial_path):
             if exp is None:
                 exp = QtWidgets.QFileDialog.getExistingDirectory(
                     self, "Choose the experiment folder (holds field subfolders)",
-                    SCRIPT_DIR)
+                    BASE_DIR)
             if not exp:
                 return
             conds = discover_conditions(exp)
@@ -6520,7 +6545,7 @@ def _run_gui(initial_path):
                     "Finish the folder series before starting image analysis.")
                 return
             src = getattr(self, "source", None)
-            start_dir = os.path.dirname(src["path"]) if src else SCRIPT_DIR
+            start_dir = os.path.dirname(src["path"]) if src else BASE_DIR
             path, _ = QtWidgets.QFileDialog.getOpenFileName(
                 self, "Choose a FITC image to analyze", start_dir,
                 "TIFF (*.tif *.tiff)")
@@ -7619,11 +7644,11 @@ def _install_crash_logging():
     disappears. faulthandler dumps the native C stack in that case; the excepthook
     catches ordinary Python errors that would otherwise scroll past on close."""
     import faulthandler
-    log_dir = os.path.join(SCRIPT_DIR, "results")
+    log_dir = os.path.join(BASE_DIR, "results")
     try:
         os.makedirs(log_dir, exist_ok=True)
     except Exception:
-        log_dir = SCRIPT_DIR
+        log_dir = BASE_DIR
     log_path = os.path.join(log_dir, "chromecut_crash.log")
     try:
         fh = open(log_path, "a", buffering=1, encoding="utf-8")
