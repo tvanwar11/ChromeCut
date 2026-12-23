@@ -37,7 +37,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-INPUT_DIR = "July21-2026-colorful_patterns"
+INPUT_DIR = "2026-07-21_uptake-timecourse"
 OUT = "results"
 
 PARAMS = dict(

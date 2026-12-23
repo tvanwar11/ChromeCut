@@ -2577,7 +2577,7 @@ def _selftest():
     import tempfile
 
     target = os.path.join(
-        SCRIPT_DIR, "July21-2026-colorful_patterns",
+        SCRIPT_DIR, "2026-07-21_uptake-timecourse",
         "T=30min,s1b-eGFP_0016_fitc.tiff")
     if os.path.exists(target):
         raw = load_raw(target)
