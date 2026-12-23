@@ -1,15 +1,49 @@
 # This repository shares a folder with ~13 GB of raw microscopy data, session
 # scratch scripts and transcripts. The list is therefore an ALLOWLIST: every
 # path is excluded unless it is named below.
+#
+# A new file is invisible to git until it is added here. If something you just
+# wrote does not show up in `git status`, this is why.
 *
 
 !.gitignore
 !README.md
 !LICENSE
 !CITATION.cff
+!CONTRIBUTING.md
+!CODE_OF_CONDUCT.md
+!CHANGELOG.md
 !requirements.txt
+!pyproject.toml
 
 !cell_annotator.py
 !chromecut_counter.py
 !_scoretest.py
 !run_chromecut.bat
+
+# Directories need the directory itself un-ignored before anything inside it can
+# be reached, hence the pair of rules for each.
+!tests/
+!tests/*.py
+
+!docs/
+!docs/*.md
+
+!paper/
+!paper/paper.md
+!paper/paper.bib
+
+!.github/
+!.github/workflows/
+!.github/workflows/*.yml
+
+# Never tracked, whatever else matches above.
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+results/
+paper/paper.pdf
+paper/jats/
