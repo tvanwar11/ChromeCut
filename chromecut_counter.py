@@ -115,6 +115,29 @@ def edge_flags(lbl, shape):
 
 # ------------------------- diagnostic split pass --------------------------- #
 
+def _touching_pairs(sub):
+    """Sub-label pairs that touch under 4-connectivity, returned sorted.
+
+    `morphology.disk(1)` is the 4-connected cross, so `ra & dilate(rb, disk(1))`
+    is empty unless the two regions are 4-adjacent. Every non-adjacent pair was
+    therefore always discarded by the `cut.sum() < 3` test below, after paying
+    for a dilation over the whole component. Enumerating adjacency first costs
+    one pass over the component and changes no result: on a confluent field it
+    is the difference between 9,870 pairs and the few hundred that touch.
+    """
+    out = []
+    for a, b in ((sub[:, :-1], sub[:, 1:]), (sub[:-1, :], sub[1:, :])):
+        m = (a != b) & (a > 0) & (b > 0)
+        if not m.any():
+            continue
+        av, bv = a[m], b[m]
+        out.append(np.stack([np.minimum(av, bv), np.maximum(av, bv)], axis=1))
+    if not out:
+        return []
+    pairs = np.unique(np.concatenate(out, axis=0), axis=0)
+    return [(int(x), int(y)) for x, y in pairs]
+
+
 def diagnostic_split(footprint, raw, obj_radius, h_min, valley_factor):
     """Watershed split for DIAGNOSIS ONLY. Returns split-label image, count, and
     per-cut valley/ridge scoring on RAW intensity. est_fusion = valley cuts."""
@@ -136,23 +159,37 @@ def diagnostic_split(footprint, raw, obj_radius, h_min, valley_factor):
         if len(sublabels) < 2:
             continue  # this component was not split
         raw_sub = raw[comp.slice].astype(np.float32)
-        # pairwise boundaries between split regions within this component
-        for a in range(len(sublabels)):
-            for b in range(a + 1, len(sublabels)):
-                ra = sub == sublabels[a]
-                rb = sub == sublabels[b]
-                # cut = pixels of ra adjacent to rb
-                cut = ra & ndi.binary_dilation(rb, morphology.disk(1))
-                if cut.sum() < 3:
-                    continue
-                cut_mean = float(raw_sub[cut].mean())
-                ia, ib = float(raw_sub[ra].mean()), float(raw_sub[rb].mean())
-                is_valley = cut_mean < valley_factor * min(ia, ib)
-                if is_valley:
-                    valley_cuts += 1
-                else:
-                    ridge_cuts += 1
-                cut_records.append((comp.label, cut_mean, ia, ib, int(is_valley)))
+
+        # Per-sub-label bounding box, mask and mean, computed ONCE. Everything
+        # below works inside these boxes rather than over the whole component,
+        # which on a confluent field is most of the frame.
+        props = {r.label: r for r in measure.regionprops(sub)}
+        means = {lb: float(raw_sub[p.slice][p.image].mean())
+                 for lb, p in props.items()}
+
+        for la, lb in _touching_pairs(sub):
+            pa, pb = props[la], props[lb]
+            # Union box, padded by 1 so a dilation inside it matches a dilation
+            # over the whole component. disk(1) reaches exactly one pixel.
+            y0 = max(0, min(pa.slice[0].start, pb.slice[0].start) - 1)
+            y1 = min(sub.shape[0], max(pa.slice[0].stop, pb.slice[0].stop) + 1)
+            x0 = max(0, min(pa.slice[1].start, pb.slice[1].start) - 1)
+            x1 = min(sub.shape[1], max(pa.slice[1].stop, pb.slice[1].stop) + 1)
+            win = sub[y0:y1, x0:x1]
+            ra = win == la
+            rb = win == lb
+            # cut = pixels of ra adjacent to rb
+            cut = ra & ndi.binary_dilation(rb, morphology.disk(1))
+            if cut.sum() < 3:
+                continue
+            cut_mean = float(raw_sub[y0:y1, x0:x1][cut].mean())
+            ia, ib = means[la], means[lb]
+            is_valley = cut_mean < valley_factor * min(ia, ib)
+            if is_valley:
+                valley_cuts += 1
+            else:
+                ridge_cuts += 1
+            cut_records.append((comp.label, cut_mean, ia, ib, int(is_valley)))
     return split, int(len(np.unique(split)) - 1), valley_cuts, ridge_cuts, cut_records
 
 
@@ -265,11 +302,21 @@ def splitdiff_panel(img, lbl, split, cuts, name, lo, hi, qc_dir):
 # --------------------------------- main ------------------------------------ #
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--single", default=None)
-    ap.add_argument("--input-dir", default=INPUT_DIR)
-    ap.add_argument("--out", default=OUT)
-    ap.add_argument("--limit", type=int, default=None)
+    ap = argparse.ArgumentParser(
+        description="Count objects in fluorescence frames. The headline number is "
+                    "resolved connected components, which is NOT a cell count: "
+                    "abutting cells are undercounted by design, and the diagnostic "
+                    "split pass estimates that undercount rather than hiding it.")
+    ap.add_argument("--single", default=None, metavar="TIFF",
+                    help="measure one named frame instead of a whole directory")
+    ap.add_argument("--input-dir", default=INPUT_DIR, metavar="DIR",
+                    help="directory to scan for *_fitc.tiff (default: %(default)s)")
+    ap.add_argument("--out", default=OUT, metavar="DIR",
+                    help="output DIRECTORY, not a file. counts.csv is written "
+                         "inside it, alongside qc/ and objects/ subdirectories "
+                         "(default: %(default)s)")
+    ap.add_argument("--limit", type=int, default=None, metavar="N",
+                    help="process only the first N frames found; ignored with --single")
     args = ap.parse_args()
 
     qc_dir = os.path.join(args.out, "qc")

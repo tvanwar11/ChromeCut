@@ -1,14 +1,19 @@
-% Every entry below was verified against the Crossref REST API on 2026-12-23:
-% DOI, year, journal, volume, issue, pages or article number, and the full
-% author list and its order.
+% Every entry below was verified against the Crossref REST API on 2026-12-23
+% and re-verified field by field on 2026-12-24: DOI, year, journal, volume,
+% issue, pages or article number, first author, author count, and title.
+%
+% One apparent mismatch, checked and correct as written: Crossref reports
+% `issued` 2020-12-14 for the Cellpose paper, which is its online date. Its
+% `published-print` is 2021-01 with volume 18, issue 1, pages 100-106, so the
+% year below is 2021 and agrees with the volume, issue and pages beside it.
 % Journal names are spelled out in full, as the JOSS paper guidelines require.
 % ShortDOIs are not permitted and none are used.
 %
 % One deliberate departure from the Crossref record: the SciPy 1.0 paper is
-% deposited with 112 named authors, the 34th of which is an empty placeholder
-% standing for the collective credit. The entry below gives the 33 named
-% authors and then {SciPy 1.0 Contributors}, which is how the article itself
-% credits authorship, rather than silently truncating the list.
+% deposited with 112 named authors, after which an empty placeholder stands for
+% the collective credit. The entry below gives the first 34 named authors and
+% then {SciPy 1.0 Contributors}, which is how the article itself credits
+% authorship, rather than silently truncating the list.
 
 @article{stringer2021cellpose,
   author  = {Stringer, Carsen and Wang, Tim and Michaelos, Michalis and Pachitariu, Marius},
@@ -133,7 +138,7 @@
 @article{hunter2007matplotlib,
   author  = {Hunter, John D.},
   title   = {Matplotlib: A 2D Graphics Environment},
-  journal = {Computing in Science and Engineering},
+  journal = {Computing in Science \& Engineering},
   year    = {2007},
   volume  = {9},
   number  = {3},

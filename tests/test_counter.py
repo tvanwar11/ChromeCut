@@ -188,3 +188,87 @@ def test_default_parameters_match_the_documented_design(counter):
     assert p["threshold"] == "li"
     assert p["tophat_radius"] > p["close_rad"] * 10, \
         "the top-hat element must exceed object scale, the closing must not"
+
+
+# --------------------------------------------------------------------------
+# Performance of the diagnostic split pass.
+#
+# The pass used to compare every PAIR of watershed sub-labels inside a connected
+# component, dilating over the component's whole bounding box each time. On a
+# confluent field one component covered 4.96 million pixels and held 141
+# sub-labels, which is 9,870 pairs and roughly 49 billion pixel operations for a
+# single 2448x2448 frame: it did not finish. Non-adjacent pairs were always
+# discarded afterwards by the `cut.sum() < 3` test, so that work could never
+# have changed a result. The pass now enumerates touching pairs first.
+# --------------------------------------------------------------------------
+
+def test_touching_pairs_matches_the_dilation_criterion(counter):
+    """`_touching_pairs` must find exactly the pairs a disk(1) dilation would.
+
+    This is the equivalence the optimization rests on. If disk(1) ever stops
+    being the 4-connected cross, this test fails rather than the counts
+    silently changing.
+    """
+    np = pytest.importorskip("numpy")
+    ndi = pytest.importorskip("scipy.ndimage")
+    from skimage import morphology
+
+    sub = np.zeros((40, 40), int)
+    sub[5:15, 5:15] = 1        # touches 2 on its right edge
+    sub[5:15, 15:25] = 2
+    sub[20:30, 5:15] = 3       # touches nothing (gap of 5 px)
+    sub[5:15, 30:38] = 4       # touches nothing
+
+    found = set(counter._touching_pairs(sub))
+
+    brute = set()
+    labels = [v for v in np.unique(sub) if v]
+    for i, la in enumerate(labels):
+        for lb in labels[i + 1:]:
+            ra, rb = sub == la, sub == lb
+            if (ra & ndi.binary_dilation(rb, morphology.disk(1))).any():
+                brute.add((la, lb))
+
+    assert found == brute, f"touching pairs {found} != dilation-adjacent {brute}"
+    assert found == {(1, 2)}
+
+
+def test_split_pass_evaluates_only_touching_pairs(counter):
+    """Pair count must grow linearly in sub-labels, not quadratically.
+
+    The partition is built directly rather than through the pipeline, because
+    the quantity under test is how many pairs the pass evaluates for a given
+    partition, and that should not depend on a thresholding accident. A 12 x 12
+    grid of tiles inside one connected component is exactly the pathological
+    shape: 144 sub-labels, 10,296 pairs if every pair is compared, but only the
+    264 that share an edge actually touch.
+    """
+    np = pytest.importorskip("numpy")
+    ndi = pytest.importorskip("scipy.ndimage")
+    from skimage import morphology
+
+    n, tile = 12, 10
+    sub = np.zeros((n * tile, n * tile), int)
+    for r in range(n):
+        for c in range(n):
+            sub[r * tile:(r + 1) * tile, c * tile:(c + 1) * tile] = r * n + c + 1
+
+    k = int(sub.max())
+    pairs = counter._touching_pairs(sub)
+    all_pairs = k * (k - 1) // 2
+
+    assert k == 144
+    # A grid graph has 2*n*(n-1) edges.
+    assert len(pairs) == 2 * n * (n - 1) == 264
+    assert len(pairs) < all_pairs / 30, (
+        f"{len(pairs)} pairs vs {all_pairs} for all-pairs: the adjacency "
+        f"shortcut is not in effect")
+
+    # And it is exactly what the dilation criterion would have selected.
+    brute = set()
+    for a in range(1, k + 1):
+        for b in range(a + 1, k + 1):
+            ra, rb = sub == a, sub == b
+            if (ra & ndi.binary_dilation(rb, morphology.disk(1))).any():
+                brute.add((a, b))
+    assert set(pairs) == brute

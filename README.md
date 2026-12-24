@@ -22,8 +22,8 @@ Automatic cell-uptake pipelines tend to fail in the same two places: they
 segment confluent fields badly, and they estimate background from whatever the
 segmentation missed. Both failures scale with cell density, so the brightest,
 most confluent wells — the ones carrying the signal — are penalized hardest.
-ChromeCut's answer is to keep a human in the loop for the two judgements that
-are actually judgements (where the cell is, and whether it is positive), and to
+ChromeCut's answer is to keep a human in the loop for the two judgments that
+are actually judgments (where the cell is, and whether it is positive), and to
 make every automatic step inspectable next to the raw pixels it came from.
 
 ## Design invariants
@@ -135,10 +135,25 @@ Per scored sub-field, next to the image in `ChromeCut_analysis/<image>/`:
 | `tests/` | the pytest suite |
 | `docs/api.md` | API reference for the measurement core, with worked inputs and outputs |
 | `paper/` | the software paper and its bibliography |
+| `examples/` | one real field pair, with every acquisition value read back out of the files |
 
 `cell_annotator.py` is deliberately one file: the measurement core is pure
 functions at the top with no Qt import, the GUI is built inside `_run_gui`
 below it, and the selftests exercise the core without a display.
+
+## Try it on the example
+
+The repository carries one real field pair, a FITC frame and its transmitted-light
+partner, so you can run a measurement before pointing the tool at your own data.
+Counting needs no display and no Cellpose:
+
+```bash
+chromecut-count --single examples/S1b-eGFP-500nM-1_03_fitc.tiff --out example_out
+```
+
+`examples/README.md` lists the camera, objective, exposure and gain for that field,
+every value read back out of the TIFF rather than copied from a notebook, and gives
+the one-line command that reproduces the table.
 
 ## Tests
 
@@ -147,7 +162,7 @@ pip install -e ".[dev]"
 python -m pytest
 ```
 
-101 tests, under a minute. The suite is organized around what a failure would
+103 tests, under a minute. The suite is organized around what a failure would
 mean:
 
 | file | what a failure there means |

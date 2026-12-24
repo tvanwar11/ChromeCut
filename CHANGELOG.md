@@ -13,7 +13,7 @@ be pooled on a changed column.
 - `pyproject.toml`. ChromeCut is now `pip install`able, with console scripts
   `chromecut` (the annotator GUI) and `chromecut-count` (the object counter).
   Optional extras: `segmentation` for cellpose and torch, `dev` for pytest.
-- `tests/`, a pytest suite of 101 tests. `test_invariants.py` defends the four
+- `tests/`, a pytest suite of 103 tests. `test_invariants.py` defends the four
   design invariants in the README by name; `test_core.py` covers the measurement
   core function by function; `test_counter.py` covers the object counter;
   `test_selftest.py` runs the pre-existing `--selftest` assertions under pytest
@@ -23,12 +23,30 @@ be pooled on a changed column.
   Python 3.9 to 3.12, plus a job that installs *without* cellpose and torch so
   the README's promise that ChromeCut runs without them stays true.
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and this changelog.
+- Jason L. Rasgon added as second author in `CITATION.cff` and the software paper.
 - `docs/api.md`, documenting the measurement core with worked inputs and outputs.
 - `CHROMECUT_HOME` environment variable, which sets where ChromeCut writes
   results and looks for experiment folders.
+- `examples/`, one real field pair (Vero cells, S1B-eGFP at 500 nM, 10x, 425 ms)
+  with a README whose acquisition table was read back out of the TIFF metadata.
+  Full frames rather than crops, because the background surface is fitted to the
+  whole frame by design.
 
 ### Fixed
 
+- **`chromecut_counter` did not finish on a confluent field.** The diagnostic
+  split pass compared every *pair* of watershed sub-labels inside a connected
+  component, dilating over that component's whole bounding box each time. On a
+  2448 x 2048 field at 57% foreground, one component covered 4.96 million pixels
+  and held 141 sub-labels: 9,870 pairs and roughly 49 billion pixel operations
+  for a single frame, which did not complete in 30 minutes. Non-adjacent pairs
+  were always discarded afterwards by the `cut.sum() < 3` test, so none of that
+  work could change a result. The pass now enumerates touching pairs first and
+  works inside each pair's own bounding box. The same field completes in 27.5 s.
+  **No reported number changes**: old and new agree exactly on the split label
+  image, the counts, the valley and ridge tallies and every per-cut record,
+  verified on synthetic fixtures and on real crops up to 800 x 800, where the
+  old path was already 6x slower.
 - `requirements.txt` did not list `pandas`, which `chromecut_counter.py` imports.
   Anyone who installed by following the README could not run the counter.
 - An installed copy wrote its results tree next to the installed module, inside
@@ -47,7 +65,7 @@ be pooled on a changed column.
   of `max_size`, and the new threshold removes objects smaller than *or equal
   to* its value.** `chromecut_counter` passes `min_area` positionally, so it
   still runs, but on the day that deprecation becomes a removal the counter
-  changes behaviour at exactly the boundary: an object of area 150 px is kept
+  changes behavior at exactly the boundary: an object of area 150 px is kept
   today and would be dropped under the new semantics. Anything at the frozen
   150 px debris floor is therefore version-sensitive. Pin scikit-image or
   migrate deliberately; do not let this change arrive by itself in a

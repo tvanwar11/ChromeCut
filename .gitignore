@@ -37,6 +37,13 @@
 !.github/workflows/
 !.github/workflows/*.yml
 
+# One real example field pair, so a reviewer can run a measurement rather than
+# read about one. Full frames, not crops: the background surface is fitted to
+# the whole frame by design, so a crop would not exercise the primary estimator.
+!examples/
+!examples/*.md
+!examples/*.tiff
+
 # Never tracked, whatever else matches above.
 __pycache__/
 *.pyc
